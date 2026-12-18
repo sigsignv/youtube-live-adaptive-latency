@@ -2,6 +2,7 @@
   "name": "youtube-live-adaptive-latency",
   "version": "0.1.0",
   "private": true,
+  "description": "Automatically manages latency on YouTube live streams.",
   "license": "Apache-2.0",
   "author": "Sigsign <sig@signote.cc>",
   "type": "module",
