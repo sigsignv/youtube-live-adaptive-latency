@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { getBufferedAhead } from "./buffer";
 
 const isFunction = (value: unknown) => typeof value === "function";
 
@@ -27,6 +28,11 @@ export function createYouTubePlayer() {
     throw new Error("could not find YouTube player");
   }
 
+  const getBufferHealth = () => {
+    const video = player.querySelector("video");
+    return video ? getBufferedAhead(video) : null;
+  };
+
   const getLatencyClass = () => {
     try {
       return v.parse(LatencyClassSchema, player.getVideoStats()).latency_class;
@@ -44,6 +50,7 @@ export function createYouTubePlayer() {
   };
 
   return {
+    getBufferHealth,
     getLatencyClass,
     isLiveWatchPage,
 
