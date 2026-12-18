@@ -33,3 +33,24 @@ jobs:
           cache: true
       - name: Run type check
         run: pnpm run compile
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chrome
+            script: build
+          - browser: firefox
+            script: build:firefox
+    name: build (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@v3.2.0
+        with:
+          cache: true
+      - name: Build
+        run: pnpm run ${{ matrix.script }}
