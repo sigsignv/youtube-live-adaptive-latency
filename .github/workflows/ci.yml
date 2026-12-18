@@ -37,6 +37,18 @@ jobs:
           cache: true
       - name: Run type check
         run: pnpm run compile
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@v3.2.0
+        with:
+          cache: true
+      - name: Run unit tests
+        run: pnpm run test
   build:
     strategy:
       fail-fast: false
