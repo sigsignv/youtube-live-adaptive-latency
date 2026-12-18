@@ -17,41 +17,43 @@ const NavigateFinishDetailSchema = v.object({
   }),
 });
 
-type NavigateCallback = () => Disposer | undefined;
+type Unsubscribe = () => void;
 
 type Disposer = () => void;
 
-export function onNavigate(setup: NavigateCallback): Disposer {
-  let dispose: Disposer | undefined;
+type WatchPageSetup = () => Disposer | undefined;
 
-  const runDispose = () => {
+export function onNavigateToWatchPage(setup: WatchPageSetup): Unsubscribe {
+  let disposer: Disposer | undefined;
+
+  const dispose = () => {
+    const currentDisposer = disposer;
+    disposer = undefined;
     try {
-      dispose?.();
-    } catch (ex) {
-      console.error(ex);
-    } finally {
-      dispose = undefined;
+      currentDisposer?.();
+    } catch (error) {
+      console.error("Failed to clean up:", error);
     }
   };
 
   const listener = (event: CustomEvent<unknown>) => {
-    runDispose();
+    dispose();
 
-    const parsed = v.safeParse(NavigateFinishDetailSchema, event.detail);
-    if (!parsed.success) {
+    const parseResult = v.safeParse(NavigateFinishDetailSchema, event.detail);
+    if (!parseResult.success) {
       return;
     }
 
     try {
-      dispose = setup();
-    } catch (ex) {
-      console.error(ex);
+      disposer = setup();
+    } catch (error) {
+      console.error("Failed to set up:", error);
     }
   };
   document.addEventListener("yt-navigate-finish", listener);
 
   return () => {
     document.removeEventListener("yt-navigate-finish", listener);
-    runDispose();
+    dispose();
   };
 }
