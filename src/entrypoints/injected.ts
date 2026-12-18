@@ -1,11 +1,7 @@
 import { defineUnlistedScript } from "#imports";
 import { applyLatencyControlCommand } from "~/utils/control";
 import { onNavigateToWatchPage } from "~/utils/event";
-import {
-  createYouTubePlayer,
-  getYouTubePlayer,
-  type YouTubePlayer,
-} from "~/utils/player";
+import { createYouTubePlayer } from "~/utils/player";
 import {
   countBufferingEvents,
   StabilityObserver,
@@ -19,7 +15,6 @@ export default defineUnlistedScript(() => {
   }
 
   onNavigateToWatchPage(() => {
-    const player_ = getYouTubePlayer();
     const player = createYouTubePlayer();
 
     if (!player.isLiveWatchPage()) {
@@ -32,7 +27,7 @@ export default defineUnlistedScript(() => {
     });
 
     const adaptiveLatency = () => {
-      if (player_.getPlaybackRate() !== 1.0) {
+      if (player.getPlaybackRate() !== 1.0) {
         return;
       }
 
@@ -40,7 +35,7 @@ export default defineUnlistedScript(() => {
         return;
       }
 
-      const latency = getLiveLatency(player_);
+      const latency = getLiveLatency(player);
       if (latency === null) {
         return;
       }
@@ -48,11 +43,11 @@ export default defineUnlistedScript(() => {
       if (latency < 2.4) {
         console.log({ kind: "slow mode", latency });
         return applyLatencyControlCommand({
-          player: player_,
+          player: player,
           targetPlaybackRate: 0.95,
           stopConditions: [
             () => {
-              const currentLatency = getLiveLatency(player_);
+              const currentLatency = getLiveLatency(player);
               return currentLatency === null || currentLatency > 2.5;
             },
           ],
@@ -67,12 +62,12 @@ export default defineUnlistedScript(() => {
       if (latency > 2.6 && latency < 3.5) {
         console.log({ kind: "fast mode", latency });
         return applyLatencyControlCommand({
-          player: player_,
+          player: player,
           targetPlaybackRate: 1.05,
           stopConditions: [
             () => countBufferingEvents(stabilityEntries, 30_000) > 0,
             () => {
-              const currentLatency = getLiveLatency(player_);
+              const currentLatency = getLiveLatency(player);
               const buffering = countBufferingEvents(stabilityEntries, 300_000);
               return (
                 currentLatency === null ||
@@ -91,11 +86,11 @@ export default defineUnlistedScript(() => {
       if (latency >= 3.5) {
         console.log({ kind: "super fast mode", latency });
         return applyLatencyControlCommand({
-          player: player_,
+          player: player,
           targetPlaybackRate: 1.25,
           stopConditions: [
             () => {
-              const currentLatency = getLiveLatency(player_);
+              const currentLatency = getLiveLatency(player);
               return currentLatency === null || currentLatency < 3.5;
             },
           ],
@@ -108,7 +103,7 @@ export default defineUnlistedScript(() => {
       }
     };
 
-    const video = player_.querySelector("video");
+    const video = player.getVideoElement();
     if (!video) {
       return;
     }
@@ -125,7 +120,9 @@ export default defineUnlistedScript(() => {
   });
 });
 
-function getLiveLatency(player: YouTubePlayer): number | null {
+function getLiveLatency(
+  player: Pick<ReturnType<typeof createYouTubePlayer>, "getMediaReferenceTime">,
+): number | null {
   const current = Date.now() / 1000;
   const time = player.getMediaReferenceTime();
   return typeof time === "number" && !Number.isNaN(time)
