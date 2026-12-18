@@ -1,6 +1,6 @@
 import { defineUnlistedScript } from "#imports";
 import { applyLatencyControlCommand } from "~/utils/control";
-import { onNavigateToWatchPage } from "~/utils/events";
+import { onNavigateToWatchPage } from "~/utils/event";
 import {
   getYouTubePlayer,
   isLiveWatchPage,
