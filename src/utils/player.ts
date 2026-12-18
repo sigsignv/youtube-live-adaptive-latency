@@ -11,32 +11,26 @@ const VideoStatsSchema = v.object({
 
 type VideoStats = v.InferOutput<typeof VideoStatsSchema>;
 
-export type YouTubePlayer = HTMLElement & {
-  getVideoStats(): VideoStats;
-  getPlaybackRate(): number;
-  setPlaybackRate(rate: number): void;
-  getMediaReferenceTime(): number;
-};
+const isFunction = (value: unknown) => typeof value === "function";
+
+const YouTubePlayerSchema = v.object({
+  getVideoStats: v.custom<() => VideoStats>(isFunction),
+  getPlaybackRate: v.custom<() => number>(isFunction),
+  setPlaybackRate: v.custom<(rate: number) => void>(isFunction),
+  getMediaReferenceTime: v.custom<() => number>(isFunction),
+});
+
+export type YouTubePlayer = HTMLElement &
+  v.InferOutput<typeof YouTubePlayerSchema>;
 
 export function getYouTubePlayer(): YouTubePlayer {
   const player = document.getElementById("movie_player");
 
-  if (!player || !isYouTubePlayer(player)) {
+  if (!v.is(YouTubePlayerSchema, player)) {
     throw new Error("YouTube Player is unavailable");
   }
 
   return player;
-}
-
-function isYouTubePlayer(player: HTMLElement): player is YouTubePlayer {
-  const requireMethods = new Set([
-    "getVideoStats",
-    "getPlaybackRate",
-    "setPlaybackRate",
-    "getMediaReferenceTime",
-  ]);
-
-  return requireMethods.isSubsetOf(new Set(Object.keys(player)));
 }
 
 export function getVideoStats(player: YouTubePlayer): VideoStats | null {
