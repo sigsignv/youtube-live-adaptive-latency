@@ -20,6 +20,29 @@ const YouTubePlayerSchema = v.object({
   getMediaReferenceTime: v.custom<() => number>(isFunction),
 });
 
+const LiveSchema = v.object({
+  live: v.picklist(["live", "dvr"]),
+});
+
+export function createYouTubePlayer() {
+  const player = document.getElementById("movie_player");
+  if (!v.is(YouTubePlayerSchema, player)) {
+    throw new Error("could not find YouTube player");
+  }
+
+  const isLiveWatchPage = () => {
+    try {
+      return v.is(LiveSchema, player.getVideoStats());
+    } catch {
+      return false;
+    }
+  };
+
+  return {
+    isLiveWatchPage,
+  };
+}
+
 export type YouTubePlayer = HTMLElement &
   v.InferOutput<typeof YouTubePlayerSchema>;
 
@@ -49,13 +72,4 @@ export function getVideoStats(player: YouTubePlayer): VideoStats | null {
   }
 
   return r.output;
-}
-
-export function isLiveWatchPage(player: YouTubePlayer): boolean {
-  const stats = getVideoStats(player);
-  if (!stats) {
-    return false;
-  }
-
-  return stats.live === "live" || stats.live === "dvr";
 }
