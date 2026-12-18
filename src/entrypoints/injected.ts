@@ -36,8 +36,7 @@ export default defineUnlistedScript(() => {
         return;
       }
 
-      const stats = player_.getVideoStats();
-      if (stats.latency_class !== "LOW" && stats.latency_class !== "ULTRALOW") {
+      if (!["LOW", "ULTRALOW"].includes(player.getLatencyClass())) {
         return;
       }
 

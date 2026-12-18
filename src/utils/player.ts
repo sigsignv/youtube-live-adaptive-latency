@@ -1,11 +1,11 @@
 import * as v from "valibot";
 
-const LatencyClassSchema = v.picklist(["NORMAL", "LOW", "ULTRALOW"]);
+const LatencyClassSchema_ = v.picklist(["NORMAL", "LOW", "ULTRALOW"]);
 
-export type LatencyClass = v.InferOutput<typeof LatencyClassSchema>;
+export type LatencyClass = v.InferOutput<typeof LatencyClassSchema_>;
 
 const VideoStatsSchema = v.object({
-  latency_class: LatencyClassSchema,
+  latency_class: LatencyClassSchema_,
   live: v.picklist(["live", "dvr"]),
 });
 
@@ -20,6 +20,10 @@ const YouTubePlayerSchema = v.object({
   getMediaReferenceTime: v.custom<() => number>(isFunction),
 });
 
+const LatencyClassSchema = v.object({
+  latency_class: v.picklist(["NORMAL", "LOW", "ULTRALOW"]),
+});
+
 const LiveSchema = v.object({
   live: v.picklist(["live", "dvr"]),
 });
@@ -30,6 +34,14 @@ export function createYouTubePlayer() {
     throw new Error("could not find YouTube player");
   }
 
+  const getLatencyClass = () => {
+    try {
+      return v.parse(LatencyClassSchema, player.getVideoStats()).latency_class;
+    } catch {
+      return "";
+    }
+  };
+
   const isLiveWatchPage = () => {
     try {
       return v.is(LiveSchema, player.getVideoStats());
@@ -39,6 +51,7 @@ export function createYouTubePlayer() {
   };
 
   return {
+    getLatencyClass,
     isLiveWatchPage,
   };
 }
@@ -54,22 +67,4 @@ export function getYouTubePlayer(): YouTubePlayer {
   }
 
   return player;
-}
-
-export function getVideoStats(player: YouTubePlayer): VideoStats | null {
-  let stats: VideoStats;
-
-  try {
-    stats = player.getVideoStats();
-  } catch (error) {
-    console.error("Failed to get video stats:", error);
-    return null;
-  }
-
-  const r = v.safeParse(VideoStatsSchema, stats);
-  if (!r.success) {
-    return null;
-  }
-
-  return r.output;
 }
