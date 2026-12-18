@@ -1,6 +1,6 @@
 import { defineUnlistedScript } from "#imports";
 import { applyLatencyControlCommand } from "~/utils/control";
-import { onNavigate } from "~/utils/events";
+import { onNavigateToWatchPage } from "~/utils/events";
 import {
   getYouTubePlayer,
   isLiveWatchPage,
@@ -18,7 +18,7 @@ export default defineUnlistedScript(() => {
     return;
   }
 
-  onNavigate(() => {
+  onNavigateToWatchPage(() => {
     const player = getYouTubePlayer();
 
     if (!isLiveWatchPage(player)) {
