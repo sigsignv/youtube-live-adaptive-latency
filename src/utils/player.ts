@@ -1,6 +1,10 @@
 import * as v from "valibot";
 import { getBufferedAhead } from "./buffer";
-import { calculateLiveLatency, parseLatencyMode } from "./latency";
+import {
+  calculateLiveLatency,
+  type LatencyMode,
+  parseLatencyMode,
+} from "./latency";
 
 const isFunction = (value: unknown) => typeof value === "function";
 
@@ -16,7 +20,9 @@ const LiveSchema = v.object({
   live: v.picklist(["live", "dvr"]),
 });
 
-export function createYouTubePlayer() {
+export type PlayerConfig = Record<LatencyMode, { segmentDuration: number }>;
+
+export function createYouTubePlayer(config: PlayerConfig) {
   const player = document.getElementById("movie_player");
   if (!v.is(YouTubePlayerSchema, player)) {
     throw new Error("could not find YouTube player");
@@ -52,6 +58,16 @@ export function createYouTubePlayer() {
       return;
     }
 
+    const mode = getLatencyMode();
+    if (mode === null || getLiveLatency() === null) {
+      return;
+    }
+
+    const { segmentDuration } = config[mode];
+    if ((getBufferHealth() ?? 0) < segmentDuration * 1.5) {
+      return;
+    }
+
     player.setPlaybackRate(1.25);
 
     try {
@@ -59,7 +75,15 @@ export function createYouTubePlayer() {
         await new Promise((resolve) => setTimeout(resolve, 100));
 
         if (player.getPlaybackRate() !== 1.25) {
-          return;
+          break;
+        }
+
+        if (getLiveLatency() === null) {
+          break;
+        }
+
+        if ((getBufferHealth() ?? 0) < segmentDuration) {
+          break;
         }
       }
     } finally {
