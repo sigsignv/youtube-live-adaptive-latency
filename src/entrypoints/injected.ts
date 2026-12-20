@@ -33,7 +33,8 @@ export default defineUnlistedScript(() => {
 
       await player.catchUpToLiveHead();
 
-      if (!["LOW", "ULTRALOW"].includes(player.getLatencyClass())) {
+      const latencyMode = player.getLatencyMode();
+      if (latencyMode !== "LOW" && latencyMode !== "ULTRALOW") {
         return;
       }
 

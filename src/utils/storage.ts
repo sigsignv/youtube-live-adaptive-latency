@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import { storage } from "#imports";
-import type { LatencyClass } from "./player";
+import type { LatencyMode } from "./latency";
 
 const liveLatencyConfigSchema = v.object({
   enabled: v.boolean(),
@@ -40,9 +40,9 @@ const liveLatencyUltraLowConfig = storage.defineItem<LiveLatencyConfig>(
 );
 
 export async function getAdaptiveLatencyConfig(
-  latencyClass: LatencyClass,
+  latencyMode: LatencyMode,
 ): Promise<LiveLatencyConfig> {
-  switch (latencyClass) {
+  switch (latencyMode) {
     case "NORMAL":
       return await liveLatencyNormalConfig.getValue();
     case "LOW":
@@ -50,12 +50,12 @@ export async function getAdaptiveLatencyConfig(
     case "ULTRALOW":
       return await liveLatencyUltraLowConfig.getValue();
     default:
-      throw new Error(`Unknown latency class: ${latencyClass}`);
+      throw new Error(`Unknown latency mode: ${latencyMode}`);
   }
 }
 
 export async function setAdaptiveLatencyConfig(
-  latencyClass: LatencyClass,
+  latencyMode: LatencyMode,
   config: LiveLatencyConfig,
 ): Promise<void> {
   const r = v.safeParse(liveLatencyConfigSchema, config);
@@ -63,7 +63,7 @@ export async function setAdaptiveLatencyConfig(
     throw new Error(`Invalid config: ${JSON.stringify(r.issues)}`);
   }
 
-  switch (latencyClass) {
+  switch (latencyMode) {
     case "NORMAL":
       await liveLatencyNormalConfig.setValue(r.output);
       break;
@@ -74,6 +74,6 @@ export async function setAdaptiveLatencyConfig(
       await liveLatencyUltraLowConfig.setValue(r.output);
       break;
     default:
-      throw new Error(`Unknown latency class: ${latencyClass}`);
+      throw new Error(`Unknown latency mode: ${latencyMode}`);
   }
 }

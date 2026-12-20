@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import { getBufferedAhead } from "./buffer";
+import { parseLatencyMode } from "./latency";
 
 const isFunction = (value: unknown) => typeof value === "function";
 
@@ -11,17 +12,9 @@ const YouTubePlayerSchema = v.object({
   getMediaReferenceTime: v.custom<() => number>(isFunction),
 });
 
-const LatencyClassSchema = v.object({
-  latency_class: v.picklist(["NORMAL", "LOW", "ULTRALOW"]),
-});
-
 const LiveSchema = v.object({
   live: v.picklist(["live", "dvr"]),
 });
-
-export type LatencyClass = v.InferOutput<
-  typeof LatencyClassSchema
->["latency_class"];
 
 export function createYouTubePlayer() {
   const player = document.getElementById("movie_player");
@@ -34,11 +27,11 @@ export function createYouTubePlayer() {
     return video ? getBufferedAhead(video) : null;
   };
 
-  const getLatencyClass = () => {
+  const getLatencyMode = () => {
     try {
-      return v.parse(LatencyClassSchema, player.getVideoStats()).latency_class;
+      return parseLatencyMode(player.getVideoStats());
     } catch {
-      return "";
+      return null;
     }
   };
 
@@ -74,7 +67,7 @@ export function createYouTubePlayer() {
 
   return {
     getBufferHealth,
-    getLatencyClass,
+    getLatencyMode,
     isLiveWatchPage,
     catchUpToLiveHead,
 
