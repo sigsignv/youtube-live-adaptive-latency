@@ -38,7 +38,7 @@ export default defineUnlistedScript(() => {
         return;
       }
 
-      const latency = getLiveLatency(player);
+      const latency = player.getLiveLatency();
       if (latency === null) {
         return;
       }
@@ -50,7 +50,7 @@ export default defineUnlistedScript(() => {
           targetPlaybackRate: 0.95,
           stopConditions: [
             () => {
-              const currentLatency = getLiveLatency(player);
+              const currentLatency = player.getLiveLatency();
               return currentLatency === null || currentLatency > 2.5;
             },
           ],
@@ -70,7 +70,7 @@ export default defineUnlistedScript(() => {
           stopConditions: [
             () => countBufferingEvents(stabilityEntries, 30_000) > 0,
             () => {
-              const currentLatency = getLiveLatency(player);
+              const currentLatency = player.getLiveLatency();
               const buffering = countBufferingEvents(stabilityEntries, 300_000);
               return (
                 currentLatency === null ||
@@ -93,7 +93,7 @@ export default defineUnlistedScript(() => {
           targetPlaybackRate: 1.25,
           stopConditions: [
             () => {
-              const currentLatency = getLiveLatency(player);
+              const currentLatency = player.getLiveLatency();
               return currentLatency === null || currentLatency < 3.5;
             },
           ],
@@ -122,13 +122,3 @@ export default defineUnlistedScript(() => {
     };
   });
 });
-
-function getLiveLatency(
-  player: Pick<ReturnType<typeof createYouTubePlayer>, "getMediaReferenceTime">,
-): number | null {
-  const current = Date.now() / 1000;
-  const time = player.getMediaReferenceTime();
-  return typeof time === "number" && !Number.isNaN(time)
-    ? current - time
-    : null;
-}
