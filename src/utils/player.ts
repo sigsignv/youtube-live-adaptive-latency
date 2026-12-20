@@ -7,6 +7,7 @@ const YouTubePlayerSchema = v.object({
   getVideoStats: v.custom<() => unknown>(isFunction),
   getPlaybackRate: v.custom<() => number>(isFunction),
   setPlaybackRate: v.custom<(rate: number) => void>(isFunction),
+  isAtLiveHead: v.custom<() => boolean>(isFunction),
   getMediaReferenceTime: v.custom<() => number>(isFunction),
 });
 
@@ -49,10 +50,33 @@ export function createYouTubePlayer() {
     }
   };
 
+  const catchUpToLiveHead = async () => {
+    if (player.getPlaybackRate() !== 1.0 || player.isAtLiveHead()) {
+      return;
+    }
+
+    player.setPlaybackRate(1.25);
+
+    try {
+      while (!player.isAtLiveHead()) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        if (player.getPlaybackRate() !== 1.25) {
+          return;
+        }
+      }
+    } finally {
+      if (player.getPlaybackRate() === 1.25) {
+        player.setPlaybackRate(1.0);
+      }
+    }
+  };
+
   return {
     getBufferHealth,
     getLatencyClass,
     isLiveWatchPage,
+    catchUpToLiveHead,
 
     // Compatibility
     getVideoElement: () => player.querySelector("video"),

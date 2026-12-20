@@ -26,10 +26,12 @@ export default defineUnlistedScript(() => {
       stabilityEntries = entries;
     });
 
-    const adaptiveLatency = () => {
+    const adaptiveLatency = async () => {
       if (player.getPlaybackRate() !== 1.0) {
         return;
       }
+
+      await player.catchUpToLiveHead();
 
       if (!["LOW", "ULTRALOW"].includes(player.getLatencyClass())) {
         return;
