@@ -1,11 +1,7 @@
 import { defineUnlistedScript } from "#imports";
 import { applyLatencyControlCommand } from "~/utils/control";
 import { onNavigateToWatchPage } from "~/utils/event";
-import {
-  getYouTubePlayer,
-  isLiveWatchPage,
-  type YouTubePlayer,
-} from "~/utils/player";
+import { createYouTubePlayer } from "~/utils/player";
 import {
   countBufferingEvents,
   StabilityObserver,
@@ -19,9 +15,9 @@ export default defineUnlistedScript(() => {
   }
 
   onNavigateToWatchPage(() => {
-    const player = getYouTubePlayer();
+    const player = createYouTubePlayer();
 
-    if (!isLiveWatchPage(player)) {
+    if (!player.isLiveWatchPage()) {
       return;
     }
 
@@ -35,8 +31,7 @@ export default defineUnlistedScript(() => {
         return;
       }
 
-      const stats = player.getVideoStats();
-      if (stats.latency_class !== "LOW" && stats.latency_class !== "ULTRALOW") {
+      if (!["LOW", "ULTRALOW"].includes(player.getLatencyClass())) {
         return;
       }
 
@@ -48,7 +43,7 @@ export default defineUnlistedScript(() => {
       if (latency < 2.4) {
         console.log({ kind: "slow mode", latency });
         return applyLatencyControlCommand({
-          player,
+          player: player,
           targetPlaybackRate: 0.95,
           stopConditions: [
             () => {
@@ -67,7 +62,7 @@ export default defineUnlistedScript(() => {
       if (latency > 2.6 && latency < 3.5) {
         console.log({ kind: "fast mode", latency });
         return applyLatencyControlCommand({
-          player,
+          player: player,
           targetPlaybackRate: 1.05,
           stopConditions: [
             () => countBufferingEvents(stabilityEntries, 30_000) > 0,
@@ -91,7 +86,7 @@ export default defineUnlistedScript(() => {
       if (latency >= 3.5) {
         console.log({ kind: "super fast mode", latency });
         return applyLatencyControlCommand({
-          player,
+          player: player,
           targetPlaybackRate: 1.25,
           stopConditions: [
             () => {
@@ -108,7 +103,7 @@ export default defineUnlistedScript(() => {
       }
     };
 
-    const video = player.querySelector("video");
+    const video = player.getVideoElement();
     if (!video) {
       return;
     }
@@ -125,7 +120,9 @@ export default defineUnlistedScript(() => {
   });
 });
 
-function getLiveLatency(player: YouTubePlayer): number | null {
+function getLiveLatency(
+  player: Pick<ReturnType<typeof createYouTubePlayer>, "getMediaReferenceTime">,
+): number | null {
   const current = Date.now() / 1000;
   const time = player.getMediaReferenceTime();
   return typeof time === "number" && !Number.isNaN(time)

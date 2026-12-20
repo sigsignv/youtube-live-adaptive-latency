@@ -1,67 +1,56 @@
 import * as v from "valibot";
 
-const LatencyClassSchema = v.picklist(["NORMAL", "LOW", "ULTRALOW"]);
+const isFunction = (value: unknown) => typeof value === "function";
 
-export type LatencyClass = v.InferOutput<typeof LatencyClassSchema>;
+const YouTubePlayerSchema = v.object({
+  getVideoStats: v.custom<() => unknown>(isFunction),
+  getPlaybackRate: v.custom<() => number>(isFunction),
+  setPlaybackRate: v.custom<(rate: number) => void>(isFunction),
+  getMediaReferenceTime: v.custom<() => number>(isFunction),
+});
 
-const VideoStatsSchema = v.object({
-  latency_class: LatencyClassSchema,
+const LatencyClassSchema = v.object({
+  latency_class: v.picklist(["NORMAL", "LOW", "ULTRALOW"]),
+});
+
+const LiveSchema = v.object({
   live: v.picklist(["live", "dvr"]),
 });
 
-type VideoStats = v.InferOutput<typeof VideoStatsSchema>;
+export type LatencyClass = v.InferOutput<
+  typeof LatencyClassSchema
+>["latency_class"];
 
-export type YouTubePlayer = HTMLElement & {
-  getVideoStats(): VideoStats;
-  getPlaybackRate(): number;
-  setPlaybackRate(rate: number): void;
-  getMediaReferenceTime(): number;
-};
-
-export function getYouTubePlayer(): YouTubePlayer {
+export function createYouTubePlayer() {
   const player = document.getElementById("movie_player");
-
-  if (!player || !isYouTubePlayer(player)) {
-    throw new Error("YouTube Player is unavailable");
+  if (!v.is(YouTubePlayerSchema, player)) {
+    throw new Error("could not find YouTube player");
   }
 
-  return player;
-}
+  const getLatencyClass = () => {
+    try {
+      return v.parse(LatencyClassSchema, player.getVideoStats()).latency_class;
+    } catch {
+      return "";
+    }
+  };
 
-function isYouTubePlayer(player: HTMLElement): player is YouTubePlayer {
-  const requireMethods = new Set([
-    "getVideoStats",
-    "getPlaybackRate",
-    "setPlaybackRate",
-    "getMediaReferenceTime",
-  ]);
+  const isLiveWatchPage = () => {
+    try {
+      return v.is(LiveSchema, player.getVideoStats());
+    } catch {
+      return false;
+    }
+  };
 
-  return requireMethods.isSubsetOf(new Set(Object.keys(player)));
-}
+  return {
+    getLatencyClass,
+    isLiveWatchPage,
 
-export function getVideoStats(player: YouTubePlayer): VideoStats | null {
-  let stats: VideoStats;
-
-  try {
-    stats = player.getVideoStats();
-  } catch (error) {
-    console.error("Failed to get video stats:", error);
-    return null;
-  }
-
-  const r = v.safeParse(VideoStatsSchema, stats);
-  if (!r.success) {
-    return null;
-  }
-
-  return r.output;
-}
-
-export function isLiveWatchPage(player: YouTubePlayer): boolean {
-  const stats = getVideoStats(player);
-  if (!stats) {
-    return false;
-  }
-
-  return stats.live === "live" || stats.live === "dvr";
+    // Compatibility
+    getVideoElement: () => player.querySelector("video"),
+    getPlaybackRate: () => player.getPlaybackRate(),
+    setPlaybackRate: (rate: number) => player.setPlaybackRate(rate),
+    getMediaReferenceTime: () => player.getMediaReferenceTime(),
+  };
 }
